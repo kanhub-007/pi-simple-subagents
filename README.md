@@ -62,7 +62,7 @@ Use `mode: "terminal"` to open a persistent named Windows Terminal tab for every
 }
 ```
 
-Terminal children retain a Pi session under `.pi/generic-subagents/sessions/` in their working directory. They report their activity and final result through `.pi/generic-subagents/runs/` so the parent Fleet can follow them. The terminal stays open after the initial task settles, allowing manual follow-up in that child session.
+Terminal children retain a Pi session under `.pi/generic-subagents/sessions/` in their working directory. They report their activity and final result through `.pi/generic-subagents/runs/` so the parent Fleet can follow them. When a child settles, its final report is automatically handed back to the main Pi session; results completing close together are batched into one follow-up turn. The terminal stays open after the initial task settles, allowing manual follow-up in that child session.
 
 Terminal mode currently requires **Windows Terminal** (`wt.exe`) on Windows. Headless mode remains the default.
 

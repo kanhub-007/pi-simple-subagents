@@ -143,11 +143,36 @@ export default function registerGenericSubagents(pi: ExtensionAPI): void {
 
   const fleet = new Map<string, FleetChild>();
   const listeners = new Set<() => void>();
+  const deliveredTerminalChildren = new Set<string>();
+  const pendingTerminalHandoffs: FleetChild[] = [];
+  let handoffTimer: ReturnType<typeof setTimeout> | undefined;
   let uiContext: ExtensionContext | undefined;
   let poller: ReturnType<typeof setInterval> | undefined;
   const children = () => [...fleet.values()].sort((a, b) => b.startedAt - a.startedAt || a.index - b.index);
   const refresh = () => { if (uiContext) updateFleetWidget(uiContext, children()); for (const listener of listeners) listener(); };
   const subscribe = (listener: () => void) => { listeners.add(listener); return () => listeners.delete(listener); };
+  const flushTerminalHandoffs = () => {
+    handoffTimer = undefined;
+    const completed = pendingTerminalHandoffs.splice(0);
+    if (completed.length === 0) return;
+    const reports = completed.map((child) => [
+      `## Terminal child completed: ${child.label}`,
+      `Session: ${child.sessionId ?? "unknown"}`,
+      child.output || (child.stderr ? `stderr:\n${child.stderr}` : "No final report was captured."),
+    ].join("\n\n")).join("\n\n---\n\n");
+    pi.sendMessage({
+      customType: "generic-subagent-completion",
+      content: `Terminal child result(s) arrived. Assess the reports and continue the user's work when appropriate.\n\n${reports}`,
+      display: true,
+      details: { children: completed.map((child) => ({ label: child.label, sessionId: child.sessionId, status: child.status })) },
+    }, { triggerTurn: true, deliverAs: "followUp" });
+  };
+  const queueTerminalHandoff = (child: FleetChild) => {
+    if (deliveredTerminalChildren.has(child.id)) return;
+    deliveredTerminalChildren.add(child.id);
+    pendingTerminalHandoffs.push({ ...child });
+    if (!handoffTimer) handoffTimer = setTimeout(flushTerminalHandoffs, 750);
+  };
   const pollArtifacts = () => {
     for (const child of fleet.values()) {
       if (!child.artifactFile || (child.status !== "running" && child.status !== "starting")) continue;
@@ -157,6 +182,7 @@ export default function registerGenericSubagents(pi: ExtensionAPI): void {
         if (update.activity) child.activity = update.activity;
         if (update.output !== undefined) child.output = update.output;
         if (update.stderr !== undefined) child.stderr = update.stderr;
+        if (child.status === "completed" || child.status === "aborted") queueTerminalHandoff(child);
       } catch { /* artifact is not written yet or is being atomically replaced */ }
     }
     refresh();
@@ -164,7 +190,13 @@ export default function registerGenericSubagents(pi: ExtensionAPI): void {
   const ensurePoller = () => { if (!poller) poller = setInterval(pollArtifacts, 500); };
 
   pi.registerCommand("delegates", { description: "Inspect active and recent delegated child agents", handler: async (_args, ctx) => { uiContext = ctx; await showFleet(ctx, children, subscribe); } });
-  pi.on("session_shutdown", (_event, ctx) => { if (poller) clearInterval(poller); poller = undefined; if (ctx.hasUI) ctx.ui.setWidget(WIDGET_KEY, undefined); });
+  pi.on("session_shutdown", (_event, ctx) => {
+    if (poller) clearInterval(poller);
+    if (handoffTimer) clearTimeout(handoffTimer);
+    poller = undefined;
+    handoffTimer = undefined;
+    if (ctx.hasUI) ctx.ui.setWidget(WIDGET_KEY, undefined);
+  });
 
   pi.registerTool({
     name: "delegate", label: "Delegate",
