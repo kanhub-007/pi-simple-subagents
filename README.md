@@ -46,6 +46,16 @@ For independent work, the main agent can launch several children in one call:
 
 Each child starts with fresh chat context, runs in its working directory, and follows that directory's project instructions. Its final report is returned to the parent. The child does **not** receive the parent chat history, so every task must include goal, scope, constraints, and expected output.
 
+## Delegate Fleet
+
+While children run, a persistent `Delegates` widget above the editor shows active and queued work. Use `/delegates` to open the live fleet inspector:
+
+- `↑` / `↓`: select a child.
+- `Enter`: inspect its task, working directory, latest activity, report, and errors.
+- `Esc`: return from a child to the fleet, then return to the main Pi session.
+
+The inspector is a view in the main Pi TUI. Children run as non-interactive JSON-mode processes, so they cannot be switched into as separate terminal sessions. Their activity and latest report update live in the inspector.
+
 ## Safety and limits
 
 - Do not give parallel children overlapping write scopes. They share the same working tree.
