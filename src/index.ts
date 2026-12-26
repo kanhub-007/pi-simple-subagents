@@ -41,7 +41,7 @@ interface ChildResult {
   sessionId?: string;
 }
 interface DelegateDetails { children: ChildResult[] }
-interface TerminalArtifact { status?: FleetStatus; activity?: string; output?: string; stderr?: string }
+interface TerminalArtifact { status?: FleetStatus; activity?: string; output?: string; stderr?: string; completionId?: number }
 
 function childPrompt(task: string): string {
   return [
@@ -143,7 +143,7 @@ export default function registerGenericSubagents(pi: ExtensionAPI): void {
 
   const fleet = new Map<string, FleetChild>();
   const listeners = new Set<() => void>();
-  const deliveredTerminalChildren = new Set<string>();
+  const deliveredCompletionByChild = new Map<string, number>();
   const pendingTerminalHandoffs: FleetChild[] = [];
   let handoffTimer: ReturnType<typeof setTimeout> | undefined;
   let uiContext: ExtensionContext | undefined;
@@ -167,22 +167,24 @@ export default function registerGenericSubagents(pi: ExtensionAPI): void {
       details: { children: completed.map((child) => ({ label: child.label, sessionId: child.sessionId, status: child.status })) },
     }, { triggerTurn: true, deliverAs: "followUp" });
   };
-  const queueTerminalHandoff = (child: FleetChild) => {
-    if (deliveredTerminalChildren.has(child.id)) return;
-    deliveredTerminalChildren.add(child.id);
+  const queueTerminalHandoff = (child: FleetChild, completionId: number) => {
+    if ((deliveredCompletionByChild.get(child.id) ?? 0) >= completionId) return;
+    deliveredCompletionByChild.set(child.id, completionId);
     pendingTerminalHandoffs.push({ ...child });
     if (!handoffTimer) handoffTimer = setTimeout(flushTerminalHandoffs, 750);
   };
   const pollArtifacts = () => {
     for (const child of fleet.values()) {
-      if (!child.artifactFile || (child.status !== "running" && child.status !== "starting")) continue;
+      if (!child.artifactFile) continue;
       try {
         const update = JSON.parse(fs.readFileSync(child.artifactFile, "utf8")) as TerminalArtifact;
         if (update.status) child.status = update.status;
         if (update.activity) child.activity = update.activity;
         if (update.output !== undefined) child.output = update.output;
         if (update.stderr !== undefined) child.stderr = update.stderr;
-        if (child.status === "completed" || child.status === "aborted") queueTerminalHandoff(child);
+        if ((child.status === "completed" || child.status === "aborted") && Number.isInteger(update.completionId) && update.completionId! > 0) {
+          queueTerminalHandoff(child, update.completionId!);
+        }
       } catch { /* artifact is not written yet or is being atomically replaced */ }
     }
     refresh();

@@ -10,6 +10,7 @@ interface ChildArtifact {
   status: "running" | "completed" | "aborted";
   activity: string;
   output: string;
+  completionId: number;
   updatedAt: number;
 }
 
@@ -36,6 +37,7 @@ export function registerChildReporter(pi: ExtensionAPI): void {
     status: "running",
     activity: "Starting Pi session",
     output: "",
+    completionId: 0,
     updatedAt: Date.now(),
   };
   const publish = () => {
@@ -56,6 +58,7 @@ export function registerChildReporter(pi: ExtensionAPI): void {
     if (text) { state.output = text; state.activity = `Report: ${text.replace(/\s+/g, " ").slice(0, 100)}`; publish(); }
   });
   pi.on("agent_settled", (event) => {
+    state.completionId++;
     state.status = event.aborted ? "aborted" : "completed";
     state.activity = event.aborted ? "Aborted" : "Finished (terminal remains open for follow-up)";
     publish();
