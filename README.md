@@ -43,8 +43,28 @@ For independent work, the main agent can launch several children in one call:
 - `cwd`: default child working directory, relative to the parent session.
 - `model`: optional model override. Defaults to the parent model.
 - `maxConcurrency`: 1–8, default 4.
+- `mode`: `headless` (default) or `terminal`.
+- `label`: a readable name for a single child; each item in `tasks` also accepts its own `label`.
 
 Each child starts with fresh chat context, runs in its working directory, and follows that directory's project instructions. Its final report is returned to the parent. The child does **not** receive the parent chat history, so every task must include goal, scope, constraints, and expected output.
+
+## Dedicated terminal children
+
+Use `mode: "terminal"` to open a persistent named Windows Terminal tab for every child:
+
+```json
+{
+  "mode": "terminal",
+  "tasks": [
+    { "label": "Auth audit", "task": "Inspect authentication and report security risks." },
+    { "label": "Test coverage", "task": "Identify missing authentication tests." }
+  ]
+}
+```
+
+Terminal children retain a Pi session under `.pi/generic-subagents/sessions/` in their working directory. They report their activity and final result through `.pi/generic-subagents/runs/` so the parent Fleet can follow them. The terminal stays open after the initial task settles, allowing manual follow-up in that child session.
+
+Terminal mode currently requires **Windows Terminal** (`wt.exe`) on Windows. Headless mode remains the default.
 
 ## Delegate Fleet
 

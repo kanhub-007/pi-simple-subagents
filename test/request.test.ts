@@ -14,6 +14,12 @@ test("rejects ambiguous and oversized requests", () => {
   assert.throws(() => normalizeRequest({ tasks: Array.from({ length: 9 }, () => ({ task: "x" })) }), /at most 8/);
 });
 
+test("normalizes terminal mode and child labels", () => {
+  const request = normalizeRequest({ task: "inspect", label: "Auth audit", mode: "terminal" });
+  assert.equal(request.mode, "terminal");
+  assert.equal(request.tasks[0].label, "Auth audit");
+});
+
 test("uses the documented default concurrency", () => {
   const request = normalizeRequest({ tasks: [{ task: "a" }, { task: "b" }, { task: "c" }, { task: "d" }, { task: "e" }] });
   assert.equal(request.maxConcurrency, DEFAULT_MAX_CONCURRENCY);

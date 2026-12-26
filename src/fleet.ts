@@ -7,8 +7,12 @@ export interface FleetChild {
   id: string;
   index: number;
   task: string;
+  label: string;
   cwd: string;
   status: FleetStatus;
+  mode: "headless" | "terminal";
+  sessionId?: string;
+  artifactFile?: string;
   startedAt: number;
   activity: string;
   output: string;
@@ -47,7 +51,7 @@ export function updateFleetWidget(ctx: ExtensionContext, children: Iterable<Flee
   }
   const summary = [`${running.length} active`, ...(queued.length > 0 ? [`${queued.length} queued`] : [])].join(" · ");
   const lines = [ctx.ui.theme.fg("accent", `Delegates · ${summary}`), ...active.slice(0, 4).map((child) => {
-    const task = oneLine(child.task, 72);
+    const task = oneLine(child.label, 72);
     return `${ctx.ui.theme.fg("accent", "●")} ${task} ${ctx.ui.theme.fg("dim", `— ${oneLine(child.activity, 52)}`)}`;
   })];
   if (active.length > 4) lines.push(ctx.ui.theme.fg("dim", `+${active.length - 4} more`));
@@ -104,7 +108,7 @@ export async function showFleet(
             for (let index = 0; index < list.length; index++) {
               const child = list[index];
               const marker = index === selected ? theme.fg("accent", "> ") : "  ";
-              add(`${marker}${theme.fg(statusColor(child.status), displayStatus(child.status))}  ${oneLine(child.task, 90)}`);
+              add(`${marker}${theme.fg(statusColor(child.status), displayStatus(child.status))}  ${oneLine(child.label, 90)}`);
               add(`    ${theme.fg("dim", oneLine(child.activity, 110))}`);
             }
           }
@@ -117,10 +121,12 @@ export async function showFleet(
             cachedLines = lines.map((line) => truncateToWidth(line, width));
             return cachedLines;
           }
-          add(theme.fg("accent", theme.bold(`Child ${child.index + 1} · ${displayStatus(child.status)}`)));
+          add(theme.fg("accent", theme.bold(`${child.label} · ${displayStatus(child.status)}`)));
           lines.push("");
           add(`${theme.fg("muted", "Task: ")}${child.task}`);
           add(`${theme.fg("muted", "Directory: ")}${child.cwd}`);
+          add(`${theme.fg("muted", "Mode: ")}${child.mode}`);
+          if (child.sessionId) add(`${theme.fg("muted", "Session ID: ")}${child.sessionId}`);
           add(`${theme.fg("muted", "Current activity: ")}${child.activity}`);
           if (child.output) {
             lines.push("");
