@@ -1,27 +1,27 @@
-# pi-generic-subagents
+# pi-simple-subagents
 
-A minimal Pi extension that lets the main agent delegate arbitrary instructions to fresh child Pi sessions. It deliberately has no specialized roles, agent files, workflows, background runner, or fleet UI.
+Simple Subagents is a minimal Pi extension that lets the main agent assign arbitrary instructions to fresh child Pi sessions. It deliberately has no specialized roles, agent files, workflows, background runner, or fleet UI.
 
 ## Install
 
 From GitHub after publishing:
 
 ```bash
-pi install git:github.com/kanhub-007/pi-generic-subagents
+pi install git:github.com/kanhub-007/pi-simple-subagents
 ```
 
 For local development:
 
 ```bash
-pi -e C:/HAL/Github/pi-generic-subagents
+pi -e C:/HAL/Github/pi-simple-subagents
 ```
 
 ## Tool
 
-The extension provides one tool, `delegate`.
+The extension provides one tool, `subagent`.
 
 ```text
-Delegate this task: inspect the authentication flow, identify risks, and return the relevant files and evidence.
+Use a subagent to inspect the authentication flow, identify risks, and return the relevant files and evidence.
 ```
 
 For independent work, the main agent can launch several children in one call:
@@ -66,9 +66,9 @@ Terminal children retain a Pi session under `.pi/generic-subagents/sessions/` in
 
 Terminal mode currently requires **Windows Terminal** (`wt.exe`) on Windows. Headless mode remains the default.
 
-## Delegate Fleet
+## Subagent Fleet
 
-While children run, a persistent `Delegates` widget above the editor shows active and queued work. Use `/delegates` to open the live fleet inspector:
+While children run, a persistent `Subagent Fleet` widget above the editor shows active and queued work. Use `/subagents` to open the live fleet inspector:
 
 - `↑` / `↓`: select a child.
 - `Enter`: inspect its task, working directory, latest activity, report, and errors.
@@ -82,7 +82,7 @@ The inspector is a view in the main Pi TUI. Children run as non-interactive JSON
 - Ctrl+C aborts running children.
 - Failed child exit codes and stderr are returned to the parent.
 - Returned child reports are capped at Pi's normal 50 KB / 2,000-line tool-output limit.
-- This extension disables itself in child processes, so children cannot recursively call `delegate`.
+- This extension disables itself in child processes, so subagents cannot recursively call `subagent`.
 
 ## Development
 

@@ -30,23 +30,23 @@ export interface NormalizedDelegateRequest {
 export function normalizeRequest(input: DelegateRequest): NormalizedDelegateRequest {
   const hasSingle = typeof input.task === "string" && input.task.trim().length > 0;
   const hasMany = Array.isArray(input.tasks) && input.tasks.length > 0;
-  if (hasSingle === hasMany) throw new Error("delegate: provide exactly one of task or tasks.");
+  if (hasSingle === hasMany) throw new Error("subagent: provide exactly one of task or tasks.");
 
   const tasks = hasSingle ? [{ task: input.task!.trim(), ...(input.label ? { label: input.label } : {}) }] : input.tasks!;
-  if (tasks.length > MAX_TASKS) throw new Error(`delegate: at most ${MAX_TASKS} tasks may run in one call.`);
+  if (tasks.length > MAX_TASKS) throw new Error(`subagent: at most ${MAX_TASKS} tasks may run in one call.`);
   if (tasks.some((item) => typeof item.task !== "string" || item.task.trim().length === 0)) {
-    throw new Error("delegate: every task must be a non-empty string.");
+    throw new Error("subagent: every task must be a non-empty string.");
   }
   if (tasks.some((item) => item.label !== undefined && item.label.trim().length === 0)) {
-    throw new Error("delegate: labels must not be empty.");
+    throw new Error("subagent: labels must not be empty.");
   }
 
   const requestedConcurrency = input.maxConcurrency ?? DEFAULT_MAX_CONCURRENCY;
   if (!Number.isInteger(requestedConcurrency) || requestedConcurrency < 1 || requestedConcurrency > MAX_TASKS) {
-    throw new Error(`delegate: maxConcurrency must be an integer from 1 to ${MAX_TASKS}.`);
+    throw new Error(`subagent: maxConcurrency must be an integer from 1 to ${MAX_TASKS}.`);
   }
   if (input.mode !== undefined && input.mode !== "headless" && input.mode !== "terminal") {
-    throw new Error("delegate: mode must be headless or terminal.");
+    throw new Error("subagent: mode must be headless or terminal.");
   }
 
   return {

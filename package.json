@@ -1,7 +1,7 @@
 {
-  "name": "pi-generic-subagents",
+  "name": "pi-simple-subagents",
   "version": "0.1.0",
-  "description": "Minimal generic parallel subagents for Pi",
+  "description": "Simple general-purpose subagents for Pi",
   "license": "MIT",
   "type": "module",
   "keywords": ["pi-package", "pi", "pi-coding-agent", "extension", "subagents"],

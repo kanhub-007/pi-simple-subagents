@@ -50,12 +50,12 @@ export function updateFleetWidget(ctx: ExtensionContext, children: Iterable<Flee
     return;
   }
   const summary = [`${running.length} active`, ...(queued.length > 0 ? [`${queued.length} queued`] : [])].join(" · ");
-  const lines = [ctx.ui.theme.fg("accent", `Delegates · ${summary}`), ...active.slice(0, 4).map((child) => {
+  const lines = [ctx.ui.theme.fg("accent", `Subagent Fleet · ${summary}`), ...active.slice(0, 4).map((child) => {
     const task = oneLine(child.label, 72);
     return `${ctx.ui.theme.fg("accent", "●")} ${task} ${ctx.ui.theme.fg("dim", `— ${oneLine(child.activity, 52)}`)}`;
   })];
   if (active.length > 4) lines.push(ctx.ui.theme.fg("dim", `+${active.length - 4} more`));
-  lines.push(ctx.ui.theme.fg("dim", "Run /delegates to inspect · Esc returns to main Pi"));
+  lines.push(ctx.ui.theme.fg("dim", "Run /subagents to inspect · Esc returns to main Pi"));
   ctx.ui.setWidget("generic-subagents-fleet", lines);
 }
 
@@ -65,7 +65,7 @@ export async function showFleet(
   subscribe: (listener: () => void) => () => void,
 ): Promise<void> {
   if (ctx.mode !== "tui") {
-    ctx.ui.notify("/delegates requires Pi's interactive TUI.", "warning");
+    ctx.ui.notify("/subagents requires Pi's interactive TUI.", "warning");
     return;
   }
 
@@ -100,10 +100,10 @@ export async function showFleet(
         const add = (text: string) => lines.push(...wrapTextWithAnsi(text, Math.max(1, width)));
 
         if (!detail) {
-          add(theme.fg("accent", theme.bold(`Delegate Fleet · ${list.length} child${list.length === 1 ? "" : "ren"}`)));
+          add(theme.fg("accent", theme.bold(`Subagent Fleet · ${list.length} child${list.length === 1 ? "" : "ren"}`)));
           lines.push("");
           if (list.length === 0) {
-            add(theme.fg("muted", "No delegated children in this session."));
+            add(theme.fg("muted", "No subagents in this session."));
           } else {
             for (let index = 0; index < list.length; index++) {
               const child = list[index];
@@ -117,7 +117,7 @@ export async function showFleet(
         } else {
           const child = selectedChild();
           if (!child) {
-            add(theme.fg("muted", "No delegated children in this session."));
+            add(theme.fg("muted", "No subagents in this session."));
             cachedLines = lines.map((line) => truncateToWidth(line, width));
             return cachedLines;
           }

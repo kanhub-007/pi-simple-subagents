@@ -82,7 +82,7 @@ function truncateOutput(text: string): string {
 function formatResults(results: ChildResult[]): string {
   return results.map((result) => {
     if (result.status === "running" || result.status === "starting") {
-      return `## ${result.label} (terminal started)\n\nSession: \`${result.sessionId}\`\n\nUse \`/delegates\` to inspect its live progress and session ID.`;
+      return `## ${result.label} (terminal started)\n\nSession: \`${result.sessionId}\`\n\nUse \`/subagents\` to inspect its live progress and session ID.`;
     }
     const output = result.output || (result.stderr ? `stderr:\n${result.stderr}` : "(no output)");
     return `## ${result.label}${result.status === "completed" ? "" : ` (${result.status})`}\n\n${truncateOutput(output)}`;
@@ -191,7 +191,7 @@ export default function registerGenericSubagents(pi: ExtensionAPI): void {
   };
   const ensurePoller = () => { if (!poller) poller = setInterval(pollArtifacts, 500); };
 
-  pi.registerCommand("delegates", { description: "Inspect active and recent delegated child agents", handler: async (_args, ctx) => { uiContext = ctx; await showFleet(ctx, children, subscribe); } });
+  pi.registerCommand("subagents", { description: "Inspect active and recent subagents", handler: async (_args, ctx) => { uiContext = ctx; await showFleet(ctx, children, subscribe); } });
   pi.on("session_shutdown", (_event, ctx) => {
     if (poller) clearInterval(poller);
     if (handoffTimer) clearTimeout(handoffTimer);
@@ -201,10 +201,10 @@ export default function registerGenericSubagents(pi: ExtensionAPI): void {
   });
 
   pi.registerTool({
-    name: "delegate", label: "Delegate",
-    description: "Run generic child agents. mode=headless returns results here; mode=terminal opens named persistent Windows Terminal child sessions.",
-    promptSnippet: "Delegate independent work to fresh generic child agents, headlessly or in named terminal sessions.",
-    promptGuidelines: ["Use delegate for independent work that benefits from fresh context or parallel execution.", "Give every delegate task complete scope and expected output; children do not receive this chat.", "Use mode terminal when the user wants a visible, persistent named child Pi session."],
+    name: "subagent", label: "Subagent",
+    description: "Run general-purpose subagents. mode=headless returns results here; mode=terminal opens named persistent Windows Terminal subagent sessions.",
+    promptSnippet: "Run independent work with fresh general-purpose subagents, headlessly or in named terminal sessions.",
+    promptGuidelines: ["Use subagent for independent work that benefits from fresh context or parallel execution.", "Give every subagent task complete scope and expected output; subagents do not receive this chat.", "Use subagent mode terminal when the user wants a visible, persistent named Pi session."],
     parameters: delegateSchema,
     async execute(_id, params: DelegateParams, signal, onUpdate, ctx) {
       uiContext = ctx;
@@ -212,7 +212,7 @@ export default function registerGenericSubagents(pi: ExtensionAPI): void {
       const model = request.model ?? (ctx.model ? `${ctx.model.provider}/${ctx.model.id}` : undefined);
       const runId = randomUUID(); const baseCwd = request.cwd ? path.resolve(ctx.cwd, request.cwd) : ctx.cwd;
       const results: Array<ChildResult | undefined> = new Array(request.tasks.length);
-      const emit = () => { refresh(); onUpdate?.({ content: [{ type: "text", text: `Delegating: ${results.filter(Boolean).length}/${results.length} finished.` }], details: { children: results.filter((item): item is ChildResult => item !== undefined) } }); };
+      const emit = () => { refresh(); onUpdate?.({ content: [{ type: "text", text: `Subagents: ${results.filter(Boolean).length}/${results.length} finished.` }], details: { children: results.filter((item): item is ChildResult => item !== undefined) } }); };
       for (let index = 0; index < request.tasks.length; index++) {
         const item = request.tasks[index]; const cwd = item.cwd ? path.resolve(baseCwd, item.cwd) : baseCwd;
         const label = item.label ?? `Child ${index + 1} · ${item.task.replace(/\s+/g, " ").slice(0, 40)}`;
